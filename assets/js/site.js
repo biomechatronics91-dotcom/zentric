@@ -207,9 +207,9 @@
       var v = d.createElement('video');
       v.controls = true; v.playsInline = true; v.preload = 'auto';
       v.setAttribute('poster', 'assets/img/film-poster.webp');
-      v.setAttribute('aria-label', 'ZENTRIC plant design film, 1 minute 30 seconds, English narration with captions');
-      v.innerHTML = '<source src="assets/media/zentric-corporate-film.mp4" type="video/mp4"><track kind="captions" srclang="en" label="English" src="assets/media/zentric-corporate-film.en.vtt" default>';
-      v.addEventListener('error', function () { pl.insertAdjacentHTML('beforeend', '<p class="alert bad" role="alert" style="position:absolute;left:16px;right:16px;bottom:16px">The film could not load. The transcript beside it has the full narration.</p>'); }, true);
+      v.setAttribute('aria-label', 'ZENTRIC 10 t/day plant film, 24 seconds, no narration');
+      v.innerHTML = '<source src="assets/media/zentric-corporate-film.mp4" type="video/mp4">';
+      v.addEventListener('error', function () { pl.insertAdjacentHTML('beforeend', '<p class="alert bad" role="alert" style="position:absolute;left:16px;right:16px;bottom:16px">The film could not load.</p>'); }, true);
       btn.replaceWith(v);
       var p = v.play(); if (p && p.catch) p.catch(function () {});
       v.focus();
