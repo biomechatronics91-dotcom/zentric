@@ -185,16 +185,16 @@
   /* ---------- capacity calculator ---------- */
   var r = d.getElementById('plants');
   if (r) {
-    var CO2 = 1.40, MWH = 11.45, DAYS = 350;
+    var T = 10, CO2 = 1.393, MWH = 10.87, HOURS = 8000;
     var fmt = function (x, dp) { return x.toLocaleString('en-GB', { maximumFractionDigits: dp || 0, minimumFractionDigits: dp || 0 }); };
     var upd = function () {
       var n = +r.value;
-      d.getElementById('o-t').textContent = n + ' t/day';
-      d.getElementById('o-co2').textContent = '~' + fmt(n * CO2, 1) + ' t';
-      d.getElementById('o-mw').textContent = '~' + fmt(n * MWH / 24, n < 3 ? 2 : 1) + ' MW';
-      d.getElementById('o-yr').textContent = '~' + fmt(n * DAYS) + ' t';
+      d.getElementById('o-t').textContent = (n * T) + ' t/day';
+      d.getElementById('o-co2').textContent = '~' + fmt(n * T * CO2, 1) + ' t';
+      d.getElementById('o-mw').textContent = '~' + fmt(n * T * MWH / 24, 1) + ' MW';
+      d.getElementById('o-yr').textContent = '~' + fmt(n * T * HOURS / 24) + ' t';
       d.getElementById('o-n').textContent = n;
-      r.setAttribute('aria-valuetext', n + (n === 1 ? ' plant, ' : ' plants, ') + n + ' tonnes of methanol a day');
+      r.setAttribute('aria-valuetext', n + (n === 1 ? ' plant, ' : ' plants, ') + (n * T) + ' tonnes of methanol a day');
     };
     r.addEventListener('input', upd); r.addEventListener('change', function () { track('calc_change', { plants: +r.value }); }); upd();
   }

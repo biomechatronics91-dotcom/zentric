@@ -11,7 +11,7 @@ mit=open(os.path.join(B,'mit.svg')).read().replace("<svg class='mittr'","<svg cl
 home=rd('home.html').replace('{{TRANSCRIPT}}',''.join(items)).replace('{{MIT}}',mit)
 home=home.replace('{{FOOTER}}',rd('footer.html').replace('{P}','').replace('{H}','')).replace('<script src="assets/js/site.js" defer></script>','<script src="assets/js/site.js" defer></script>\n'+CF)
 open(os.path.join(R,'index.html'),'w',encoding='utf-8').write(home)
-pages={'technology':('Technology · ZENTRIC','How the ZENTRIC modular e-methanol plant works: process, modules, performance figures from the engineering model v2 and a worked site example.'),
+pages={'technology':('Technology · ZENTRIC','How the ZENTRIC modular e-methanol plant works: process, modules, performance figures from the engineering model of the 10 t/day plant (design rev. C) and a worked site example.'),
  'market':('Market and policy · ZENTRIC','How EU ETS, UK ETS, FuelEU Maritime and the UK SAF Mandate treat e-methanol, with official sources checked on 3 December 2026. General information, not legal advice.'),
  'faq':('FAQ · ZENTRIC','Direct answers about the ZENTRIC modular e-methanol plant design, its stage, figures, certification, safety and how to work with us.'),
  'sources':('Sources and method · ZENTRIC','External sources behind ZENTRIC market and policy statements, and how the modelled plant figures are derived.')}
