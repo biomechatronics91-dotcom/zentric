@@ -1,0 +1,279 @@
+/* ZENTRIC · site behaviour v7. Progressive enhancement: every piece of content is in the HTML. */
+(function () {
+  'use strict';
+  var d = document, root = d.documentElement;
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- privacy-respecting measurement hook ----------
+     No network calls, no cookies, no identifiers. Dispatches a DOM event that a
+     team-approved, cookieless analytics tool could listen to later. */
+  function track(name, props) {
+    try { d.dispatchEvent(new CustomEvent('zentric:track', { detail: { event: name, props: props || {} } })); } catch (e) {}
+  }
+  d.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-track]');
+    if (el && el.tagName !== 'INPUT') track(el.getAttribute('data-track'), { label: el.getAttribute('data-track-label') || '', audience: el.getAttribute('data-audience') || '' });
+  });
+
+  /* ---------- mobile menu ---------- */
+  var mb = d.querySelector('.menu-btn'), mn = d.getElementById('mnav');
+  if (mb && mn) {
+    mb.addEventListener('click', function () {
+      var open = mb.getAttribute('aria-expanded') === 'true';
+      mb.setAttribute('aria-expanded', String(!open)); mn.classList.toggle('open', !open);
+    });
+    mn.addEventListener('click', function (e) { if (e.target.closest('a')) { mb.setAttribute('aria-expanded', 'false'); mn.classList.remove('open'); } });
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mn.classList.contains('open')) { mb.click(); mb.focus(); } });
+  }
+
+  /* ---------- current section in nav ---------- */
+  var navLinks = [].slice.call(d.querySelectorAll('.nav a[href^="#"]'));
+  if ('IntersectionObserver' in window && navLinks.length) {
+    var map = {};
+    navLinks.forEach(function (a) { var s = d.querySelector(a.getAttribute('href')); if (s) map[s.id] = a; });
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (en) {
+        if (en.isIntersecting && map[en.target.id]) {
+          navLinks.forEach(function (a) { a.removeAttribute('aria-current'); });
+          map[en.target.id].setAttribute('aria-current', 'true');
+        }
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    Object.keys(map).forEach(function (id) { io.observe(d.getElementById(id)); });
+  }
+
+  /* ---------- reveal (enhancement only; content already visible without JS) ---------- */
+  var rv = [].slice.call(d.querySelectorAll('.reveal'));
+  if (!reduce && 'IntersectionObserver' in window && rv.length) {
+    var ro = new IntersectionObserver(function (es) {
+      es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); ro.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    rv.forEach(function (el) { ro.observe(el); });
+    setTimeout(function () { rv.forEach(function (el) { el.classList.add('in'); }); }, 4000); /* failsafe */
+  } else rv.forEach(function (el) { el.classList.add('in'); });
+
+  /* ---------- motion toggle (persistent animation control) ---------- */
+  var toggles = [].slice.call(d.querySelectorAll('[data-motion-toggle]'));
+  function setPaused(p) {
+    root.classList.toggle('paused', p);
+    toggles.forEach(function (b) { b.setAttribute('aria-pressed', String(p)); b.querySelector('span').textContent = p ? 'Play motion' : 'Pause motion'; });
+    try { localStorage.setItem('z-motion', p ? 'off' : 'on'); } catch (e) {}
+    syncHero(); syncStrip();
+  }
+  var saveData = navigator.connection && navigator.connection.saveData;
+  /* abstract hero background: particle network with CO2 / H2 streams */
+  var hc = d.querySelector('[data-hero-canvas]'), hctx = hc && hc.getContext && hc.getContext('2d');
+  var hN = [], hS = [], hW = 0, hH = 0, hDpr = 1, hRaf = 0, hVis = true, hT0 = 0;
+  function hSize() {
+    if (!hc) return;
+    var r = hc.getBoundingClientRect(); hDpr = Math.min(window.devicePixelRatio || 1, 2);
+    hW = r.width; hH = r.height; hc.width = Math.round(hW * hDpr); hc.height = Math.round(hH * hDpr);
+    var n = Math.round(Math.min(90, Math.max(28, hW * hH / 16000))); hN = [];
+    for (var i = 0; i < n; i++) hN.push({ x: Math.random() * hW, y: Math.random() * hH, vx: (Math.random() - .5) * .25, vy: (Math.random() - .5) * .25, r: 1 + Math.random() * 1.6 });
+    hS = [];
+    for (var k = 0; k < 18; k++) hS.push({ lane: k % 2, p: Math.random(), v: .0009 + Math.random() * .0012 });
+  }
+  function hDraw(move) {
+    if (!hctx) return;
+    var c = hctx; c.setTransform(hDpr, 0, 0, hDpr, 0, 0); c.clearRect(0, 0, hW, hH);
+    var i, j, a, b, dx, dy, dd, L = 150;
+    for (i = 0; i < hN.length; i++) { a = hN[i];
+      if (move) { a.x += a.vx; a.y += a.vy; if (a.x < -20) a.x = hW + 20; if (a.x > hW + 20) a.x = -20; if (a.y < -20) a.y = hH + 20; if (a.y > hH + 20) a.y = -20; }
+    }
+    c.lineWidth = 1;
+    for (i = 0; i < hN.length; i++) { a = hN[i];
+      for (j = i + 1; j < hN.length; j++) { b = hN[j]; dx = a.x - b.x; dy = a.y - b.y; dd = dx * dx + dy * dy;
+        if (dd < L * L) { c.strokeStyle = 'rgba(79,173,185,' + (0.22 * (1 - Math.sqrt(dd) / L)).toFixed(3) + ')'; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); }
+      }
+    }
+    for (i = 0; i < hN.length; i++) { a = hN[i]; c.fillStyle = 'rgba(160,215,222,.55)'; c.beginPath(); c.arc(a.x, a.y, a.r, 0, 6.283); c.fill(); }
+    /* two converging streams (CO2 + H2) flowing to a point on the right */
+    var tx = hW * 0.93, ty = hH * 0.5;
+    for (var lane = 0; lane < 2; lane++) {
+      var sy = lane ? hH * 0.82 : hH * 0.12, cx1 = hW * 0.45, cy1 = sy, cx2 = hW * 0.62, cy2 = ty;
+      c.strokeStyle = lane ? 'rgba(79,173,185,.32)' : 'rgba(183,194,204,.22)'; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(-10, sy); c.bezierCurveTo(cx1, cy1, cx2, cy2, tx, ty); c.stroke();
+      for (i = 0; i < hS.length; i++) { var s = hS[i]; if (s.lane !== lane) continue; if (move) { s.p += s.v; if (s.p > 1) s.p -= 1; }
+        var t = s.p, u = 1 - t, x = u*u*u*(-10) + 3*u*u*t*cx1 + 3*u*t*t*cx2 + t*t*t*tx, y = u*u*u*sy + 3*u*u*t*cy1 + 3*u*t*t*cy2 + t*t*t*ty;
+        c.fillStyle = lane ? 'rgba(79,173,185,' + (0.9 * Math.sin(Math.PI * t)).toFixed(3) + ')' : 'rgba(210,220,228,' + (0.7 * Math.sin(Math.PI * t)).toFixed(3) + ')';
+        c.beginPath(); c.arc(x, y, 2.4, 0, 6.283); c.fill();
+      }
+    }
+    var pulse = .5 + .5 * Math.sin((performance.now() - hT0) / 700);
+    var g = c.createRadialGradient(tx, ty, 0, tx, ty, 60 + 20 * pulse); g.addColorStop(0, 'rgba(79,173,185,.35)'); g.addColorStop(1, 'rgba(79,173,185,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(tx, ty, 90, 0, 6.283); c.fill();
+  }
+  function hLoop() { hDraw(true); hRaf = requestAnimationFrame(hLoop); }
+  function syncHero() {
+    if (!hctx) return;
+    cancelAnimationFrame(hRaf); hRaf = 0;
+    if (reduce || saveData || root.classList.contains('paused') || !hVis) { hDraw(false); return; }
+    hRaf = requestAnimationFrame(hLoop);
+  }
+  if (hctx) {
+    hT0 = performance.now(); hSize();
+    var hrT; window.addEventListener('resize', function () { clearTimeout(hrT); hrT = setTimeout(function () { hSize(); syncHero(); }, 150); });
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { hVis = es[0].isIntersecting; syncHero(); }).observe(hc);
+  }
+  var sv = d.querySelector('[data-strip-video]');
+  function syncStrip() {
+    if (!sv) return;
+    var off = reduce || saveData || root.classList.contains('paused') || window.innerWidth < 720;
+    if (off) { sv.pause(); return; }
+    if (!sv.getAttribute('src')) {
+      var big = window.innerWidth * (window.devicePixelRatio || 1) > 1900;
+      sv.src = big ? sv.getAttribute('data-src-2k') : sv.getAttribute('data-src-hd');
+      sv.addEventListener('playing', function () { sv.classList.add('on'); });
+    }
+    var q = sv.play(); if (q && q.catch) q.catch(function () {});
+  }
+  var stored = null; try { stored = localStorage.getItem('z-motion'); } catch (e) {}
+  if (reduce) { toggles.forEach(function (b) { b.hidden = true; }); }
+  else if (stored === 'off') setPaused(true);
+  toggles.forEach(function (b) { b.addEventListener('click', function () { setPaused(!root.classList.contains('paused')); }); });
+  syncHero(); syncStrip();
+
+  /* ---------- tabs helper (process steps, audiences) ---------- */
+  function tabs(list, onSelect) {
+    var ts = [].slice.call(list.querySelectorAll('[role="tab"]'));
+    function select(i, focus) {
+      ts.forEach(function (t, j) {
+        var on = i === j, p = d.getElementById(t.getAttribute('aria-controls'));
+        t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1;
+        if (p) p.hidden = !on;
+      });
+      if (focus) ts[i].focus();
+      if (onSelect) onSelect(i);
+    }
+    ts.forEach(function (t, i) {
+      t.addEventListener('click', function () { select(i); });
+      t.addEventListener('keydown', function (e) {
+        var k = e.key, n = ts.length;
+        if (k === 'ArrowRight' || k === 'ArrowDown') { e.preventDefault(); select((i + 1) % n, true); }
+        if (k === 'ArrowLeft' || k === 'ArrowUp') { e.preventDefault(); select((i - 1 + n) % n, true); }
+        if (k === 'Home') { e.preventDefault(); select(0, true); }
+        if (k === 'End') { e.preventDefault(); select(n - 1, true); }
+      });
+    });
+    return select;
+  }
+
+  var stepList = d.querySelector('.proc-steps');
+  if (stepList) {
+    var units = [].slice.call(d.querySelectorAll('#pf .units g'));
+    var selStep = tabs(stepList, function (i) {
+      units.forEach(function (u, j) { u.querySelector('rect').classList.toggle('on', i === j); });
+      track('process_step_open', { step: i });
+    });
+    units.forEach(function (u, i) { u.style.cursor = 'pointer'; u.addEventListener('click', function () { selStep(i); }); });
+    units[0] && units[0].querySelector('rect').classList.add('on');
+  }
+  var audList = d.querySelector('.aud-tabs');
+  if (audList) {
+    var panels = [].slice.call(d.querySelectorAll('.aud-panel')), selAud = tabs(audList), mq = matchMedia('(min-width:960px)');
+    var applyAud = function () {
+      if (mq.matches) { panels.forEach(function (p) { p.removeAttribute('role'); p.removeAttribute('aria-labelledby'); p.hidden = false; }); }
+      else {
+        panels.forEach(function (p) { p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', p.getAttribute('data-lb')); });
+        var cur = [].slice.call(audList.querySelectorAll('[role="tab"]')).findIndex(function (t) { return t.getAttribute('aria-selected') === 'true'; });
+        selAud(cur < 0 ? 0 : cur);
+      }
+    };
+    applyAud(); mq.addEventListener ? mq.addEventListener('change', applyAud) : mq.addListener(applyAud);
+  }
+
+  /* ---------- capacity calculator ---------- */
+  var r = d.getElementById('plants');
+  if (r) {
+    var CO2 = 1.40, MWH = 11.45, DAYS = 350;
+    var fmt = function (x, dp) { return x.toLocaleString('en-GB', { maximumFractionDigits: dp || 0, minimumFractionDigits: dp || 0 }); };
+    var upd = function () {
+      var n = +r.value;
+      d.getElementById('o-t').textContent = n + ' t/day';
+      d.getElementById('o-co2').textContent = '~' + fmt(n * CO2, 1) + ' t';
+      d.getElementById('o-mw').textContent = '~' + fmt(n * MWH / 24, n < 3 ? 2 : 1) + ' MW';
+      d.getElementById('o-yr').textContent = '~' + fmt(n * DAYS) + ' t';
+      d.getElementById('o-n').textContent = n;
+      r.setAttribute('aria-valuetext', n + (n === 1 ? ' plant, ' : ' plants, ') + n + ' tonnes of methanol a day');
+    };
+    r.addEventListener('input', upd); r.addEventListener('change', function () { track('calc_change', { plants: +r.value }); }); upd();
+  }
+
+  /* ---------- film: loads only on demand ---------- */
+  var pl = d.querySelector('[data-player]');
+  if (pl) {
+    var btn = pl.querySelector('[data-play]');
+    btn.addEventListener('click', function () {
+      var v = d.createElement('video');
+      v.controls = true; v.playsInline = true; v.preload = 'auto';
+      v.setAttribute('poster', 'assets/img/film-poster.webp');
+      v.setAttribute('aria-label', 'ZENTRIC plant design film, 1 minute 30 seconds, English narration with captions');
+      v.innerHTML = '<source src="assets/media/zentric-corporate-film.mp4" type="video/mp4"><track kind="captions" srclang="en" label="English" src="assets/media/zentric-corporate-film.en.vtt" default>';
+      v.addEventListener('error', function () { pl.insertAdjacentHTML('beforeend', '<p class="alert bad" role="alert" style="position:absolute;left:16px;right:16px;bottom:16px">The film could not load. The transcript beside it has the full narration.</p>'); }, true);
+      btn.replaceWith(v);
+      var p = v.play(); if (p && p.catch) p.catch(function () {});
+      v.focus();
+    });
+  }
+
+  /* ---------- audience routing into the form ---------- */
+  var form = d.getElementById('contact-form');
+  function showCtx(val) {
+    if (!form) return;
+    [].forEach.call(form.querySelectorAll('[data-ctx]'), function (c) {
+      var on = c.getAttribute('data-ctx') === val; c.hidden = !on;
+      [].forEach.call(c.querySelectorAll('input,select'), function (i) { i.disabled = !on; });
+    });
+  }
+  d.addEventListener('click', function (e) {
+    var a = e.target.closest('a[data-audience]');
+    if (!a || !form) return;
+    var v = a.getAttribute('data-audience'), radio = form.querySelector('input[name="audience"][value="' + v + '"]');
+    if (radio) { radio.checked = true; showCtx(v); }
+  });
+  if (form) {
+    showCtx((form.querySelector('input[name="audience"]:checked') || {}).value || 'host');
+    form.addEventListener('change', function (e) { if (e.target.name === 'audience') { showCtx(e.target.value); track('contact_type', { audience: e.target.value }); } });
+  }
+
+  /* ---------- forms: validation + async submit with states ---------- */
+  var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  function check(field) {
+    var i = field.querySelector('.input'); if (!i) return true;
+    var v = i.value.trim(), ok = true;
+    if (i.required && !v) ok = false;
+    if (ok && i.type === 'email' && v && !emailRe.test(v)) ok = false;
+    if (ok && i.tagName === 'TEXTAREA' && i.required && v.length < 10) ok = false;
+    field.classList.toggle('invalid', !ok); i.setAttribute('aria-invalid', String(!ok));
+    return ok;
+  }
+  function wire(f) {
+    var started = false;
+    var fields = [].slice.call(f.querySelectorAll('.field')).filter(function (x) { var i = x.querySelector('.input'); return i && i.required; });
+    fields.forEach(function (fl) {
+      var i = fl.querySelector('.input');
+      i.addEventListener('blur', function () { if (i.value) check(fl); });
+      i.addEventListener('input', function () { if (fl.classList.contains('invalid')) check(fl); });
+    });
+    f.addEventListener('input', function () { if (!started) { started = true; track('form_start', { form: f.getAttribute('name') }); } }, { once: true });
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var okEl = f.querySelector('[data-ok]'), badEl = f.querySelector('[data-bad]'), sb = f.querySelector('[type="submit"]');
+      okEl.hidden = true; badEl.hidden = true;
+      var bad = fields.filter(function (fl) { return !check(fl); });
+      if (bad.length) { bad[0].querySelector('.input').focus(); track('form_error', { form: f.getAttribute('name'), fields: bad.length }); return; }
+      sb.setAttribute('aria-busy', 'true'); sb.disabled = true;
+      var body = new URLSearchParams(new FormData(f)).toString();
+      fetch(f.getAttribute('action') || '/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body })
+        .then(function (res) { if (!res.ok) throw new Error(res.status); })
+        .then(function () {
+          okEl.hidden = false; okEl.focus && okEl.focus();
+          track('form_submit', { form: f.getAttribute('name'), audience: (f.querySelector('input[name="audience"]:checked') || {}).value || '' });
+          f.reset(); if (f === form) showCtx('host');
+        })
+        .catch(function () { badEl.hidden = false; badEl.focus && badEl.focus(); track('form_error', { form: f.getAttribute('name'), type: 'network' }); })
+        .then(function () { sb.removeAttribute('aria-busy'); sb.disabled = false; });
+    });
+  }
+  [].forEach.call(d.querySelectorAll('form[data-netlify]'), wire);
+})();
