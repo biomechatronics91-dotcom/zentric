@@ -3,6 +3,8 @@
   'use strict';
   var d = document, root = d.documentElement;
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ES = (root.getAttribute('lang') || '').toLowerCase().indexOf('es') === 0;
+  var L = function (en, es) { return ES ? es : en; };
 
   /* ---------- privacy-respecting measurement hook ----------
      No network calls, no cookies, no identifiers. Dispatches a DOM event that a
@@ -56,7 +58,7 @@
   var toggles = [].slice.call(d.querySelectorAll('[data-motion-toggle]'));
   function setPaused(p) {
     root.classList.toggle('paused', p);
-    toggles.forEach(function (b) { b.setAttribute('aria-pressed', String(p)); b.querySelector('span').textContent = p ? 'Play motion' : 'Pause motion'; });
+    toggles.forEach(function (b) { b.setAttribute('aria-pressed', String(p)); b.querySelector('span').textContent = p ? L('Play motion', 'Reanudar animación') : L('Pause motion', 'Pausar animación'); });
     try { localStorage.setItem('z-motion', p ? 'off' : 'on'); } catch (e) {}
     syncHero(); syncStrip();
   }
@@ -129,11 +131,11 @@
   }
   /* full-screen hero video: real footage, chapters, own pause control */
   var vv = d.querySelector('[data-vhero-video]'), vb = d.querySelector('[data-vhero-toggle]');
-  var vch = [].slice.call(d.querySelectorAll('.vhero-ch li')), vCuts = [0, 6.6, 10.8], vUser = false, vVis = true;
+  var vch = [].slice.call(d.querySelectorAll('.vhero-ch li')), vCuts = [0, 5.1, 9.3], vUser = false, vVis = true;
   function syncVHero() {
     if (!vv) return;
     var off = reduce || saveData || vUser || !vVis;
-    if (vb) { vb.setAttribute('aria-pressed', String(vUser)); vb.querySelector('span').textContent = vUser ? 'Play video' : 'Pause video'; }
+    if (vb) { vb.setAttribute('aria-pressed', String(vUser)); vb.querySelector('span').textContent = vUser ? L('Play video', 'Reproducir vídeo') : L('Pause video', 'Pausar vídeo'); }
     if (off) { vv.pause(); return; }
     if (!vv.getAttribute('src')) {
       vv.src = window.innerWidth < 720 ? vv.getAttribute('data-src-sd') : vv.getAttribute('data-src-hd');
@@ -149,6 +151,32 @@
   if (vb) vb.addEventListener('click', function () { vUser = !vUser; syncVHero(); });
   if (vv && 'IntersectionObserver' in window) new IntersectionObserver(function (es) { vVis = es[0].isIntersecting; syncVHero(); }).observe(vv);
   syncVHero();
+  /* mission statement: words light up as it scrolls through the viewport */
+  var mw = d.querySelector('[data-words]');
+  if (mw && !reduce) {
+    (function split(node) {
+      [].slice.call(node.childNodes).forEach(function (c) {
+        if (c.nodeType === 3) {
+          var frag = d.createDocumentFragment();
+          c.textContent.split(/(\s+)/).forEach(function (t) {
+            if (!t) return;
+            if (/^\s+$/.test(t)) { frag.appendChild(d.createTextNode(t)); return; }
+            var sp = d.createElement('span'); sp.className = 'w'; sp.textContent = t; frag.appendChild(sp);
+          });
+          node.replaceChild(frag, c);
+        } else if (c.nodeType === 1 && c.tagName !== 'SUB') split(c);
+        else if (c.nodeType === 1) c.classList.add('w');
+      });
+    })(mw);
+    var ws = [].slice.call(mw.querySelectorAll('.w'));
+    var onScroll = function () {
+      var r = mw.getBoundingClientRect(), vh = window.innerHeight;
+      var p = Math.min(1, Math.max(0, (vh * 0.85 - r.top) / (r.height + vh * 0.35)));
+      var n = Math.round(p * ws.length);
+      ws.forEach(function (w, i) { w.classList.toggle('on', i < n); });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  }
   var stored = null; try { stored = localStorage.getItem('z-motion'); } catch (e) {}
   if (reduce) { toggles.forEach(function (b) { b.hidden = true; }); }
   else if (stored === 'off') setPaused(true);
@@ -208,15 +236,15 @@
   var r = d.getElementById('plants');
   if (r) {
     var T = 10, CO2 = 1.393, MWH = 10.87, HOURS = 8000;
-    var fmt = function (x, dp) { return x.toLocaleString('en-GB', { maximumFractionDigits: dp || 0, minimumFractionDigits: dp || 0 }); };
+    var fmt = function (x, dp) { return x.toLocaleString(ES ? 'es-ES' : 'en-GB', { maximumFractionDigits: dp || 0, minimumFractionDigits: dp || 0 }); };
     var upd = function () {
       var n = +r.value;
-      d.getElementById('o-t').textContent = (n * T) + ' t/day';
+      d.getElementById('o-t').textContent = (n * T) + L(' t/day', ' t/día');
       d.getElementById('o-co2').textContent = '~' + fmt(n * T * CO2, 1) + ' t';
       d.getElementById('o-mw').textContent = '~' + fmt(n * T * MWH / 24, 1) + ' MW';
       d.getElementById('o-yr').textContent = '~' + fmt(n * T * HOURS / 24) + ' t';
       d.getElementById('o-n').textContent = n;
-      r.setAttribute('aria-valuetext', n + (n === 1 ? ' plant, ' : ' plants, ') + (n * T) + ' tonnes of methanol a day');
+      r.setAttribute('aria-valuetext', n + (n === 1 ? L(' plant, ', ' planta, ') : L(' plants, ', ' plantas, ')) + (n * T) + L(' tonnes of methanol a day', ' toneladas de metanol al día'));
     };
     r.addEventListener('input', upd); r.addEventListener('change', function () { track('calc_change', { plants: +r.value }); }); upd();
   }
@@ -298,4 +326,103 @@
     });
   }
   [].forEach.call(d.querySelectorAll('form[data-netlify]'), wire);
+})();
+
+/* ---------- ZENTRIC assistant (chat). Needs /api/chat (Netlify function); hidden where it can't run. ---------- */
+(function () {
+  'use strict';
+  var d = document, root = d.documentElement;
+  if (/github\.io$/.test(location.hostname) || location.protocol === 'file:') return;
+  var ES = (root.getAttribute('lang') || '').toLowerCase().indexOf('es') === 0;
+  var L = function (en, es) { return ES ? es : en; };
+  var hb = d.querySelector('.hdr .btn[href*="#contact"]');
+  var contact = hb ? hb.getAttribute('href') : '#contact';
+  var KEY = 'z-chat-' + (ES ? 'es' : 'en');
+  var hist = [];
+  try { hist = JSON.parse(sessionStorage.getItem(KEY) || '[]') || []; } catch (e) { hist = []; }
+  var save = function () { try { sessionStorage.setItem(KEY, JSON.stringify(hist.slice(-12))); } catch (e) {} };
+
+  var ico = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+  var fab = d.createElement('button');
+  fab.type = 'button'; fab.className = 'zc-fab'; fab.setAttribute('aria-expanded', 'false'); fab.setAttribute('aria-controls', 'zc');
+  fab.innerHTML = ico + '<span>' + L('Ask ZENTRIC', 'Pregunte a ZENTRIC') + '</span>';
+  var box = d.createElement('section');
+  box.id = 'zc'; box.className = 'zc'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-labelledby', 'zc-t');
+  box.innerHTML =
+    '<header class="zc-h"><div><p class="zc-t" id="zc-t">' + L('ZENTRIC assistant', 'Asistente de ZENTRIC') + '</p><p class="zc-s">' +
+    L('AI answers from this site. Plant figures are modelled.', 'Respuestas con IA basadas en este sitio. Las cifras de la planta son modeladas.') +
+    '</p></div><button type="button" class="zc-x" aria-label="' + L('Close', 'Cerrar') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>' +
+    '<div class="zc-log" role="log" aria-live="polite"></div>' +
+    '<div class="zc-sug"></div>' +
+    '<form class="zc-f"><label class="sr" for="zc-in">' + L('Your question', 'Su pregunta') + '</label>' +
+    '<textarea id="zc-in" rows="1" maxlength="1000" placeholder="' + L('Type your question', 'Escriba su pregunta') + '"></textarea>' +
+    '<button type="submit" class="zc-go" aria-label="' + L('Send', 'Enviar') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>' +
+    '<p class="zc-foot">' + L('Want to talk to a person? ', '¿Prefiere hablar con una persona? ') + '<a href="' + contact + '">' + L('Use the contact form', 'Use el formulario de contacto') + '</a></p>';
+  d.body.appendChild(box); d.body.appendChild(fab); root.classList.add('zc-on');
+
+  var log = box.querySelector('.zc-log'), form = box.querySelector('.zc-f'), inp = box.querySelector('#zc-in'),
+      go = box.querySelector('.zc-go'), sug = box.querySelector('.zc-sug');
+  var busy = false;
+  function bubble(role, text) {
+    var p = d.createElement('p'); p.className = 'zc-m ' + (role === 'user' ? 'me' : 'ai'); p.textContent = text;
+    log.appendChild(p); log.scrollTop = log.scrollHeight; return p;
+  }
+  function greet() {
+    bubble('assistant', L('Hello. I can answer questions about the ZENTRIC plant, e-methanol and the rules that apply to it.',
+      'Hola. Puedo responder preguntas sobre la planta ZENTRIC, el e-metanol y las normas que le aplican.'));
+    var qs = ES ? ['¿Qué necesita mi sitio para una planta?', '¿Cuándo son las entregas?', '¿Qué es el e-metanol?']
+                : ['What does my site need to host a plant?', 'When are deliveries?', 'What is e-methanol?'];
+    sug.innerHTML = '';
+    qs.forEach(function (q) { var b = d.createElement('button'); b.type = 'button'; b.textContent = q; b.addEventListener('click', function () { ask(q); }); sug.appendChild(b); });
+  }
+  hist.forEach(function (m) { bubble(m.role, m.content); });
+  if (!hist.length) greet();
+
+  function setOpen(o) {
+    box.hidden = !o; fab.setAttribute('aria-expanded', String(o)); fab.classList.toggle('on', o);
+    if (o) { inp.focus(); log.scrollTop = log.scrollHeight; } else fab.focus();
+  }
+  fab.addEventListener('click', function () { setOpen(box.hidden); });
+  box.querySelector('.zc-x').addEventListener('click', function () { setOpen(false); });
+  d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) setOpen(false); });
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit')); } });
+  inp.addEventListener('input', function () { inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight, 120) + 'px'; });
+  form.addEventListener('submit', function (e) { e.preventDefault(); ask(inp.value); });
+
+  var FAIL = L('The assistant is not available right now. Please use the contact form and we will reply within two working days.',
+    'El asistente no está disponible ahora. Use el formulario de contacto y le responderemos en dos días hábiles.');
+  var BUSY = L('Too many questions in a short time. Please wait a minute and try again.',
+    'Demasiadas preguntas en poco tiempo. Espere un minuto e inténtelo de nuevo.');
+  function ask(q) {
+    q = (q || '').trim(); if (!q || busy) return;
+    busy = true; go.disabled = true; sug.innerHTML = ''; inp.value = ''; inp.style.height = 'auto'; inp.focus();
+    bubble('user', q); hist.push({ role: 'user', content: q.slice(0, 1000) }); save();
+    var out = bubble('assistant', ''); out.classList.add('wait');
+    try { d.dispatchEvent(new CustomEvent('zentric:track', { detail: { event: 'chat_ask', props: {} } })); } catch (e) {}
+    fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: hist.slice(-12) }) })
+      .then(function (r) {
+        if (!r.ok || !r.body) throw new Error(r.status === 429 ? 'rate' : 'http');
+        var rd = r.body.getReader(), dec = new TextDecoder(), txt = '';
+        function pump() {
+          return rd.read().then(function (c) {
+            if (c.done) return txt;
+            txt += dec.decode(c.value, { stream: true });
+            out.classList.remove('wait'); out.textContent = txt.replace(/\n?\[error\]$/, ''); log.scrollTop = log.scrollHeight;
+            return pump();
+          });
+        }
+        return pump();
+      })
+      .then(function (txt) {
+        txt = (txt || '').replace(/\n?\[error\]$/, '').trim();
+        if (!txt) throw new Error('empty');
+        out.textContent = txt; hist.push({ role: 'assistant', content: txt }); save();
+      })
+      .catch(function (err) {
+        out.classList.remove('wait'); out.classList.add('err');
+        out.textContent = err && err.message === 'rate' ? BUSY : FAIL;
+        hist.pop(); save();
+      })
+      .then(function () { busy = false; go.disabled = false; });
+  }
 })();
