@@ -572,3 +572,40 @@ select.input{appearance:none;background-image:linear-gradient(45deg,transparent 
 
 /* consecutive dark bands: avoid double padding */
 .band.dark+.band.dark{padding-top:0}
+
+/* ---------- full-screen video hero (real footage) ---------- */
+.vhero{position:relative;isolation:isolate;min-height:calc(100vh - 68px);min-height:calc(100svh - 68px);display:flex;align-items:flex-end;overflow:hidden;background:#0E1720}
+.vhero-media,.vhero-shade{position:absolute;inset:0;z-index:-2}
+.vhero-media img,.vhero-media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+.vhero-media video{opacity:0;transition:opacity 1.2s ease}
+.vhero-media video.on{opacity:1}
+.vhero-shade{z-index:-1;background:linear-gradient(0deg,rgba(14,23,32,.92) 0%,rgba(14,23,32,.55) 38%,rgba(14,23,32,.12) 70%,rgba(14,23,32,.35) 100%),linear-gradient(90deg,rgba(14,23,32,.55) 0%,rgba(14,23,32,0) 60%)}
+.vhero-in{width:100%;padding-top:clamp(96px,14vh,180px);padding-bottom:clamp(28px,5vh,56px)}
+.vhero h1{max-width:14ch;margin:var(--s4) 0 var(--s5);font-size:clamp(2.75rem,1.2rem + 5.2vw,6.25rem);line-height:.98;letter-spacing:-.025em;font-weight:600;color:#fff;text-shadow:0 2px 30px rgba(0,0,0,.35)}
+.vhero h1 em{font-style:normal;color:var(--cyan)}
+.vhero .lede{font-size:clamp(1.0625rem,1rem + .4vw,1.3125rem);max-width:52ch;color:#D5DDE3}
+.vhero .lab.acc{display:inline-flex;align-items:center;gap:10px}
+.vhero .lab.acc::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--cyan);animation:heroDot 2.4s ease-out infinite}
+.vhero .ctas{margin-top:var(--s6)}
+.vhero-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s4);margin-top:clamp(36px,7vh,80px);padding-top:var(--s4);border-top:1px solid rgba(230,235,239,.18)}
+.vhero-ch{display:flex;gap:clamp(16px,3vw,40px);margin:0;padding:0;list-style:none;font:500 .75rem/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:rgba(230,235,239,.5)}
+.vhero-ch li{position:relative;padding-top:10px;transition:color .4s}
+.vhero-ch li::before{content:"";position:absolute;left:0;top:0;height:2px;width:0;background:var(--cyan);transition:width .5s ease}
+.vhero-ch li.on{color:#fff}.vhero-ch li.on::before{width:100%}
+.vhero-ch span{color:var(--cyan);margin-right:6px}
+.vhero-pause{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;border:1px solid rgba(230,235,239,.35);border-radius:999px;background:rgba(14,23,32,.35);color:#E6EBEF;font:500 .8125rem/1 var(--sans);cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.vhero-pause:hover{border-color:var(--cyan)}
+.vhero-pause svg{width:12px;height:12px}
+.vhero-note{margin:var(--s3) 0 0;font-size:.75rem;color:rgba(230,235,239,.55)}
+.vhero-cue{position:absolute;left:50%;bottom:18px;width:26px;height:42px;margin-left:-13px;border:1.5px solid rgba(230,235,239,.5);border-radius:14px}
+.vhero-cue span{position:absolute;left:50%;top:8px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:#fff;animation:vcue 1.8s ease-in-out infinite}
+@keyframes vcue{0%{opacity:0;transform:translateY(0)}30%{opacity:1}100%{opacity:0;transform:translateY(14px)}}
+@media (max-width:1023px){.vhero-cue{display:none}}
+@media (max-width:719px){.vhero-ch{font-size:.6875rem;gap:14px}.vhero-ch li:not(.on){display:none}}
+@media (prefers-reduced-motion:reduce){.vhero-cue span,.vhero .lab.acc::before{animation:none}.vhero-pause{display:none}}
+.paused .vhero .lab.acc::before,.paused .vhero-cue span{animation-play-state:paused}
+/* the former hero now sits below as a section */
+.hero#flow h2{max-width:15ch;margin:var(--s4) 0 var(--s5);font-size:clamp(2.25rem,1.3rem + 2.8vw,3.9rem);line-height:1.04;letter-spacing:-.02em}
+.hero#flow h2 em{font-style:normal;background:linear-gradient(100deg,#4FADB9 0%,#4FADB9 35%,#BFEAF0 50%,#4FADB9 65%,#4FADB9 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:heroShine 6s ease-in-out infinite}
+.paused .hero#flow h2 em{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.hero#flow h2 em{animation:none}}

@@ -59,8 +59,35 @@
 
 <main id="main">
 
-<!-- 01 HERO -->
-<section class="hero dark" id="top" aria-labelledby="h1">
+<!-- 01 HERO · full-screen real footage -->
+<section class="vhero dark" id="top" aria-labelledby="h1">
+  <div class="vhero-media" aria-hidden="true">
+    <img src="assets/img/hero-poster.webp" width="1920" height="1080" alt="" fetchpriority="high">
+    <video data-vhero-video muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" poster="assets/img/hero-poster.webp" data-src-hd="assets/media/hero.mp4" data-src-sd="assets/media/hero-540.mp4"></video>
+  </div>
+  <div class="vhero-shade" aria-hidden="true"></div>
+  <div class="wrap vhero-in">
+    <p class="lab acc">First batch in pre-sale · deliveries 2028</p>
+    <h1 id="h1">Fuel for ships and planes, <em>made from CO<sub>2</sub></em>.</h1>
+    <p class="lede">ZENTRIC builds compact, factory-made plants that turn biogenic CO<sub>2</sub> from biogas and fermentation sites into e-methanol, right where the CO<sub>2</sub> is released.</p>
+    <div class="ctas">
+      <a class="btn" href="#contact" data-audience="host" data-track="cta_click" data-track-label="hero_reserve">Reserve a unit <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn ghost" href="#flow" data-track="cta_click" data-track-label="hero_how">See how it works</a>
+    </div>
+    <div class="vhero-foot">
+      <ol class="vhero-ch" aria-label="What the video shows">
+        <li data-ch="0" class="on"><span>01</span> Shipping</li>
+        <li data-ch="1"><span>02</span> Aviation</li>
+        <li data-ch="2"><span>03</span> The ZENTRIC plant</li>
+      </ol>
+      <button class="vhero-pause" type="button" aria-pressed="false" data-vhero-toggle><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="2" width="3" height="8" fill="currentColor"/><rect x="7" y="2" width="3" height="8" fill="currentColor"/></svg><span>Pause video</span></button>
+    </div>
+    <p class="vhero-note">Ship and aircraft: illustrative stock footage (Pexels). Plant: render of the 10 t/day design, rev. C.</p>
+  </div>
+</section>
+
+<!-- 01b FLOW · animated overview (former hero) -->
+<section class="hero dark" id="flow" aria-labelledby="flow-t">
   <div class="hero-bg" aria-hidden="true">
     <span class="hero-glow"></span>
     <span class="hero-floor"></span>
@@ -70,13 +97,9 @@
   <div class="wrap">
     <div class="hero-grid">
       <div>
-        <p class="lab acc">First batch in pre-sale · deliveries 2028</p>
-        <h1 id="h1">Turn biogenic CO<sub>2</sub> into <em>clean fuel</em>, on site.</h1>
-        <p class="lede">ZENTRIC builds compact, factory-made plants that convert CO<sub>2</sub> from biogas and fermentation sites into e-methanol for shipping, aviation and industry.</p>
-        <div class="ctas">
-          <a class="btn" href="#contact" data-audience="host" data-track="cta_click" data-track-label="hero_reserve">Reserve a unit <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-          <a class="btn ghost" href="#how" data-track="cta_click" data-track-label="hero_how">See how it works</a>
-        </div>
+        <p class="lab acc">How it works</p>
+        <h2 id="flow-t">Turn biogenic CO<sub>2</sub> into <em>clean fuel</em>, on site.</h2>
+        <p class="lede">Two inputs, biogenic CO<sub>2</sub> from a host site and hydrogen from electrolysis, become e-methanol for shipping, aviation and industry.</p>
         <p class="routes"><span>Not a site owner?</span> <a href="#contact" data-audience="buyer" data-track="cta_click" data-track-label="hero_route_buyer">I buy or trade methanol</a> <a href="#contact" data-audience="partner" data-track="cta_click" data-track-label="hero_route_partner">I'm a technology or finance partner</a></p>
         <ul class="telemetry" aria-label="Key facts">
           <li><span>Per plant</span><b>10 t/day</b></li>
