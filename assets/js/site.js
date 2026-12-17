@@ -249,20 +249,27 @@
     r.addEventListener('input', upd); r.addEventListener('change', function () { track('calc_change', { plants: +r.value }); }); upd();
   }
 
-  /* ---------- film: loads only on demand ---------- */
+  /* ---------- film: loads only on demand, with caption tracks ---------- */
   var pl = d.querySelector('[data-player]');
   if (pl) {
     var btn = pl.querySelector('[data-play]');
     btn.addEventListener('click', function () {
       var v = d.createElement('video');
       v.controls = true; v.playsInline = true; v.preload = 'auto';
-      v.setAttribute('poster', 'assets/img/film-poster.webp');
-      v.setAttribute('aria-label', 'ZENTRIC 10 t/day plant film, 24 seconds, no narration');
-      v.innerHTML = '<source src="assets/media/zentric-corporate-film.mp4" type="video/mp4">';
-      v.addEventListener('error', function () { pl.insertAdjacentHTML('beforeend', '<p class="alert bad" role="alert" style="position:absolute;left:16px;right:16px;bottom:16px">The film could not load.</p>'); }, true);
+      v.setAttribute('poster', pl.getAttribute('data-poster'));
+      v.setAttribute('aria-label', pl.getAttribute('data-label') || '');
+      var small = window.matchMedia && matchMedia('(max-width: 899px)').matches;
+      var src = (small && pl.getAttribute('data-src-sd')) || pl.getAttribute('data-src');
+      var html = '<source src="' + src + '" type="video/mp4">';
+      [].forEach.call(pl.querySelectorAll('[data-vtt]'), function (t) {
+        html += '<track kind="subtitles" src="' + t.getAttribute('data-vtt') + '" srclang="' + t.getAttribute('data-lang') + '" label="' + t.textContent + '"' + (t.hasAttribute('data-default') ? ' default' : '') + '>';
+      });
+      v.innerHTML = html;
+      v.addEventListener('error', function () { pl.insertAdjacentHTML('beforeend', '<p class="alert bad" role="alert" style="position:absolute;left:16px;right:16px;bottom:16px">' + L('The film could not load.', 'No se pudo cargar el vídeo.') + '</p>'); }, true);
       btn.replaceWith(v);
       var p = v.play(); if (p && p.catch) p.catch(function () {});
       v.focus();
+      track('film_play', {});
     });
   }
 
